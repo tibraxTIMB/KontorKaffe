@@ -66,3 +66,5 @@ function poll(force=false){if(!key||locked||pollTask||document.hidden||$('dashbo
 $('refreshNow').onclick=()=>poll(true);
 if(key)refresh().catch(error);
 setInterval(poll,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+// The embedded WebView cannot navigate to external sites. Open the trusted web admin instead.
+if(embedded && $('apkUpdates')) $('apkUpdates').onclick=e=>{e.preventDefault();window.KontorKaffeNative?.openBrowserAdmin?.();};
