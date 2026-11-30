@@ -133,3 +133,23 @@ body.admin.barista:has(#login:not([hidden])) main{max-width:540px}
 @media print{.barista main{max-width:none!important;padding:0!important}.barista #printArea{display:grid!important}}
 
 .card-print-options #printSaved{margin:5px 0 8px}.card-print-options #printExisting{width:auto;flex:1}.card-print-options #deleteSaved{font-size:12px;min-height:44px}.card-print-options #archiveInfo{line-height:1.35}
+
+/* Protect all barista screens from system navigation and allow natural overflow. */
+@media screen {
+ body.admin.barista main, body.admin.barista:has(#login:not([hidden])) main {
+  min-height: 100vh; min-height: 100dvh;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+ }
+}
+@media screen and (max-width: 650px), screen and (max-height: 600px) {
+ body.admin.barista main, body.admin.barista:has(#login:not([hidden])) main {
+  padding-top: max(8px, env(safe-area-inset-top, 0px));
+  padding-left: max(8px, env(safe-area-inset-left, 0px));
+  padding-right: max(8px, env(safe-area-inset-right, 0px));
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+ }
+}
+@media screen and (max-width: 650px) and (max-height: 680px) and (orientation: portrait) {
+ .barista .login-art { height: clamp(72px, 16dvh, 120px); }
+ .barista .login-content { padding-block: 10px; }
+}
