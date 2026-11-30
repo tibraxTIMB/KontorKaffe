@@ -1,6 +1,10 @@
 name: KontorKaffe signed APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/signed-apk.yml'
 permissions:
   contents: write
 concurrency:
