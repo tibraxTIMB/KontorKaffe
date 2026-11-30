@@ -44,8 +44,20 @@ public final class MainActivity extends Activity {
    }
    @Override public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();}
   });
-  setContentView(web);
-  web.setOnApplyWindowInsetsListener((v,insets)->{if(android.os.Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.ime());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);}else{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());}return insets;});
+  getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+  android.widget.FrameLayout root=new android.widget.FrameLayout(this);
+  root.setBackgroundColor(Color.rgb(232,236,228));
+  root.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));
+  if(android.os.Build.VERSION.SDK_INT>=30){
+   getWindow().setDecorFitsSystemWindows(false);
+   root.setOnApplyWindowInsetsListener((v,insets)->{
+    android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout()|android.view.WindowInsets.Type.ime());
+    v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+    return android.view.WindowInsets.CONSUMED;
+   });
+  }
+  setContentView(root);
+  root.requestApplyInsets();
   web.loadUrl(START);
  }
  private android.util.AtomicFile cardArchive(){return new android.util.AtomicFile(new File(getNoBackupFilesDir(),"kontorkaffe-cards-v1.enc"));}
@@ -132,6 +144,7 @@ public final class MainActivity extends Activity {
   @JavascriptInterface public void testBaristaWatch(){runOnUiThread(()->{if(BaristaWatchService.running)startService(new android.content.Intent(MainActivity.this,BaristaWatchService.class).setAction("test"));});}
 
   @JavascriptInterface public void playOrderSound(){runOnUiThread(()->{if(web==null||!localMain(web.getUrl()))return;try{if(tone==null)tone=new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION,75);tone.startTone(android.media.ToneGenerator.TONE_PROP_ACK,350);}catch(RuntimeException ignored){}});}
+  @JavascriptInterface public void openApkReleases(){runOnUiThread(()->{if(web==null||!localMain(web.getUrl()))return;try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/tibraxTIMB/KontorKaffe/releases")));}catch(android.content.ActivityNotFoundException ignored){}});}
   @JavascriptInterface public void openBrowserAdmin(){runOnUiThread(()->{if(web==null||!localMain(web.getUrl()))return;try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://kontorkaffe.github.io/admin/")));}catch(android.content.ActivityNotFoundException ignored){}});}
   @JavascriptInterface public void printCards(){runOnUiThread(()->{if(web==null||!localMain(web.getUrl()))return;PrintManager pm=(PrintManager)getSystemService(Context.PRINT_SERVICE);if(pm!=null)pm.print("KontorKaffe medlemskort",web.createPrintDocumentAdapter("KontorKaffe medlemskort"),new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());});}
  }
