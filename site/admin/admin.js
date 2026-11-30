@@ -68,3 +68,5 @@ if(key)refresh().catch(error);
 setInterval(poll,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 // The embedded WebView cannot navigate to external sites. Open the trusted web admin instead.
 if(embedded && $('apkUpdates')) $('apkUpdates').onclick=e=>{e.preventDefault();window.KontorKaffeNative?.openBrowserAdmin?.();};
+
+if(embedded && $('apkReleases')) $('apkReleases').onclick=e=>{e.preventDefault();if(typeof window.KontorKaffeNative?.openApkReleases==='function')window.KontorKaffeNative.openApkReleases();else window.KontorKaffeNative?.openBrowserAdmin?.();};
