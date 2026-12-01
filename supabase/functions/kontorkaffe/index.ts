@@ -189,6 +189,17 @@ Deno.serve(async req=>{
   if(!res.ok){return reply({error:data.code==='P0001'?data.message:'Handlinga kunne ikkje gjennomførast. Kontroller opplysningane.'},400);}
   if(qrToken){const url=site+'/#'+qrToken;data.url=url;data.qr=await QRCode.toDataURL(url,{margin:4,width:400,errorCorrectionLevel:'M'});}
   if(action==='admin_state'){data.vapid=config?.vapid_public||'';data.site_ready=siteReady;data.site_origin=site;data.mfa_enabled=mfaEnabled;}
+  // Older installed native clients render a single order heading. Keep both cups visible
+  // without altering the order ID, status, pickup, or stored drink fields.
+  if(action==='admin_state' && native && p.multi_order_ui!==true && Array.isArray(data.orders)){
+   data.orders=data.orders.map((o:any)=>{
+    if(!o.second_drink)return o;
+    const first=String(o.drink), second=String(o.second_drink);
+    const recipient=String(o.second_nickname||o.name||'');
+    const sameRecipient=recipient===String(o.name||'');
+    return {...o,drink:sameRecipient&&first===second?'2 × '+first:first+' + '+(sameRecipient?'':recipient+' · ')+second};
+   });
+  }
   if(data.notify) { try{await notify(config);}catch{} delete data.notify; }
   return reply(data);
  }catch{return reply({error:'Tenesta kunne ikkje handsama førespurnaden'},400);}
