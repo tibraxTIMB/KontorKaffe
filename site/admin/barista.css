@@ -153,3 +153,5 @@ body.admin.barista:has(#login:not([hidden])) main{max-width:540px}
  .barista .login-art { height: clamp(72px, 16dvh, 120px); }
  .barista .login-content { padding-block: 10px; }
 }
+
+.remember-login{display:flex!important;align-items:center;gap:9px;font-size:13px;font-weight:500!important}.remember-login input{width:20px!important;min-height:20px!important;height:20px;flex:0 0 20px;accent-color:#4f7939}.drift-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.drift-tabs button{font-size:10px}.card-friend-name{font-weight:700;overflow-wrap:anywhere;line-height:1.1;margin:1mm 0!important}.print-card .card-friend-name{font-size:9pt}.print-area[data-single=true] .print-card:not(.print-selected){display:none!important}@media print{.print-area[data-single=true]{grid-template-columns:85.6mm!important;width:85.6mm!important}}
