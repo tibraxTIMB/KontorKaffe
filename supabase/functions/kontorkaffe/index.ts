@@ -13,7 +13,7 @@ const dedicatedOrigin='https://kontorkaffe.github.io';
 const baseHeaders={'Access-Control-Allow-Headers':'content-type, authorization','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
 
 const restHeaders={apikey:secret,Authorization:'Bearer '+secret,'Content-Type':'application/json'};
-const allowed=new Set(['admin_configure','admin_login','admin_logout','state','activate','order','accept','cancel','admin_state','admin_rename','admin_delete','admin_reset_browser','admin_mode','admin_issue','admin_approve','admin_renew','admin_block','admin_order','admin_push','admin_push_test','admin_push_off','admin_mfa_enroll','admin_mfa_verify','admin_menu','admin_watch_start','native_watch_state','native_watch_stop']);
+const allowed=new Set(['admin_configure','admin_login','admin_refresh','admin_logout','admin_add_friend','state','activate','order','accept','cancel','admin_state','admin_rename','admin_delete','admin_reset_browser','admin_mode','admin_issue','admin_approve','admin_renew','admin_block','admin_order','admin_push','admin_push_test','admin_push_off','admin_mfa_enroll','admin_mfa_verify','admin_menu','admin_watch_start','native_watch_state','native_watch_stop']);
 type HostConfig={origin:string,vapid_public:string,vapid_private:string};
 function validOrigin(raw:string){try{const u=new URL(raw);return u.origin===raw&&u.protocol==='https:'&&!u.port&&!u.username&&!u.password&&(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:netlify\.app|pages\.dev|vercel\.app)$/.test(u.hostname)||/^kontorkaffe(?:-[a-z0-9]+)*\.github\.io$/.test(u.hostname));}catch{return false;}}
 async function readConfig():Promise<HostConfig|null>{
@@ -63,6 +63,7 @@ Deno.serve(async req=>{
   const checkAdmin=async(token:string)=>{
    if(!token||token.length>8000)return false;
    const response=await fetch(db+'/auth/v1/user',{headers:{...authHeaders,Authorization:'Bearer '+token}});
+   if(response.status===429||response.status>=500)throw Error('Auth temporarily unavailable');
    if(!response.ok)return false;
    const user=await response.json();
    return user.app_metadata?.kontorkaffe_admin===true && !!user.id ? user : null;
@@ -78,7 +79,18 @@ Deno.serve(async req=>{
    const session=await response.json();
    const user=await checkAdmin(session.access_token);if(!user)return reply({error:'Ingen administratortilgang'},403);
    const factors=verifiedFactors(user);
-   return reply({access_token:session.access_token,expires_in:session.expires_in,mfa_required:factors.length>0&&aal(session.access_token)!=='aal2',factor_id:factors.find((f:any)=>f.factor_type==='totp')?.id||null});
+   return reply({access_token:session.access_token,refresh_token:factors.length>0&&aal(session.access_token)!=='aal2'?undefined:session.refresh_token,expires_in:session.expires_in,mfa_required:factors.length>0&&aal(session.access_token)!=='aal2',factor_id:factors.find((f:any)=>f.factor_type==='totp')?.id||null});
+  }
+  if(action==='admin_refresh'){
+   if(typeof p.refresh_token!=='string'||p.refresh_token.length<8||p.refresh_token.length>2048)return reply({error:'Logg inn på nytt'},401);
+   const response=await fetch(db+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:authHeaders,body:JSON.stringify({refresh_token:p.refresh_token})});
+   if(!response.ok)return reply({error:response.status===429||response.status>=500?'Innloggingstenesta er mellombels utilgjengeleg':'Innlogginga er utløpt. Logg inn på nytt.'},response.status===429?429:response.status>=500?503:401);
+   const session=await response.json();
+   const user=await checkAdmin(session.access_token);
+   if(!user)return reply({error:'Ingen administratortilgang'},401);
+   if(verifiedFactors(user).length&&aal(session.access_token)!=='aal2')return reply({error:'Tofaktor er nødvendig. Logg inn på nytt.'},428);
+   if(typeof session.refresh_token!=='string'||!session.refresh_token)return reply({error:'Innlogginga kunne ikkje fornyast'},503);
+   return reply({access_token:session.access_token,refresh_token:session.refresh_token,expires_in:session.expires_in});
   }
   if(['native_watch_state','native_watch_stop'].includes(action)){
    if(!native||!keyValid(p.session))return reply({error:'Ikkje tillate'},403);
@@ -126,7 +138,7 @@ Deno.serve(async req=>{
     if(!r.ok)return reply({error:'Feil eller utløpt kode. Prøv ein ny kode.'},400);
     const session=await r.json();
     if(!session.access_token||!await checkAdmin(session.access_token)||aal(session.access_token)!=='aal2')return reply({error:'Tofaktor kunne ikkje stadfestast. Logg inn på nytt.'},401);
-    return reply({access_token:session.access_token,expires_in:session.expires_in});
+    return reply({access_token:session.access_token,refresh_token:session.refresh_token,expires_in:session.expires_in});
    }
    if(action==='admin_watch_start'){
     if(!native)return reply({error:'Bruk Android-appen'},403);
@@ -156,7 +168,7 @@ Deno.serve(async req=>{
     if(!r.ok)return reply({error:'Adressa kunne ikkje lagrast, eller er allereie lagra.'},409);
     return reply({ok:true,origin:proposed});
    }
-   if(!siteReady&&(action==='admin_issue'||(action==='admin_mode'&&p.mode!=='closed')||action==='admin_push'||action==='admin_push_test'))return reply({error:'Medlemsnettsida må publiserast på eiga adresse først.'},409);
+   if(!siteReady&&(action==='admin_add_friend'||action==='admin_issue'||(action==='admin_mode'&&p.mode!=='closed')||action==='admin_push'||action==='admin_push_test'))return reply({error:'Medlemsnettsida må publiserast på eiga adresse først.'},409);
    if(action==='admin_push_test'){
     if(!config||typeof p.endpoint!=='string'||p.endpoint.length>3000)return reply({error:'Slå på telefonvarsling først.'},400);
     const r=await fetch(db+'/rest/v1/kk_push?select=subscription,endpoint&endpoint=eq.'+encodeURIComponent(p.endpoint),{headers:restHeaders});
@@ -176,6 +188,7 @@ Deno.serve(async req=>{
     }
    }
    if(action==='admin_issue'){qrToken=random();p.qr_hash=await hash(qrToken);}
+   if(action==='admin_add_friend'){if(!keyValid(p.new_card_token))return reply({error:'Ugyldig kortnøkkel'},400);qrToken=p.new_card_token;delete p.new_card_token;p.qr_hash=await hash(qrToken);}
    if(action==='admin_push'){
     const sub=p.subscription; const u=new URL(sub.endpoint);
     if(u.protocol!=='https:'||!['fcm.googleapis.com','updates.push.services.mozilla.com','web.push.apple.com','wns.notify.windows.com'].some(h=>u.hostname===h||u.hostname.endsWith('.'+h))||!sub.keys?.p256dh||!sub.keys?.auth)return reply({error:'Varslingstenesta er ikkje støtta'},400);
