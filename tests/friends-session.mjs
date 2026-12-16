@@ -35,7 +35,7 @@ try{
  await page.locator('[data-tab=settingsPane]').click();await page.locator('[data-drift=friends]').click();await page.locator('#addFriend').click();await page.locator('#friendName').fill('Ny testven');await page.locator('#createFriend').click();
  await page.locator('#printNewFriend').waitFor({state:'visible'});await page.locator('#printArea .print-card').filter({hasText:'KK-009'}).waitFor({state:'visible'});
  assert.ok((await page.locator('#printArea').innerText()).includes('Ny testven'));assert.equal(adds,1);assert.deepEqual(members.slice(0,8),originals);
- await page.evaluate(()=>{window.print=()=>{window.printed=true;};});await page.locator('#printNewFriend').click();await page.waitForFunction(()=>window.printed===true);
+ await page.evaluate(()=>{window.print=()=>{window.printed=true;};});await page.locator('#printNewFriend').click();for(let i=0;i<40&&!(await page.evaluate(()=>window.printed===true));i++)await page.waitForTimeout(50);assert.equal(await page.evaluate(()=>window.printed===true),true);
  await page.locator('#logout').click();await page.locator('#loginButton').waitFor({state:'visible'});assert.equal(logout,1);
  await page.reload();await page.locator('#loginButton').waitFor({state:'visible'});assert.equal(await page.locator('#dashboard').isVisible(),false);assert.equal(logins,1);
  assert.deepEqual(failures,[]);console.log('PASS: MFA, refresh rotation, remembered login after reload, new friend, 8 original cards, named print preview and logout (mock API only)');
