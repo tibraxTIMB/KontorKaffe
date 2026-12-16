@@ -236,3 +236,5 @@ body:not(.admin):has(.customer-status) .member-hero .hero-art{display:none}body:
 
 /* Compact information about ordering two coffees. */
 #member .order-hint{margin:4px 0 8px;font-size:12px;line-height:1.35;color:#52624b}
+
+#member .nickname-row[hidden]{display:none!important}
