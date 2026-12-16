@@ -238,3 +238,6 @@ body:not(.admin):has(.customer-status) .member-hero .hero-art{display:none}body:
 #member .order-hint{margin:4px 0 8px;font-size:12px;line-height:1.35;color:#52624b}
 
 #member .nickname-row[hidden]{display:none!important}
+
+/* Compact, browser-independent pickup date and time controls. */
+#member #customPickup{margin-top:7px;padding:8px;border:1px solid #c7cdbb;border-radius:9px;background:#f7f8f2}#member #customPickup[hidden]{display:none!important}.pickup-days{display:grid;grid-template-columns:1fr 1fr;gap:5px}.pickup-days button{min-height:44px;padding:6px;background:#fffdf8;color:#294b27;border:1px solid #c7cdbb;font:600 13px system-ui}.pickup-days button[aria-pressed=true]{background:#4f7939;color:#fff;border-color:#4f7939}.pickup-days button:disabled{opacity:.45}.pickup-clock{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:7px}.pickup-clock label{margin:6px 0 0!important;font-size:12px}.pickup-clock select{display:block;width:100%;min-height:44px;margin-top:3px;padding:6px 10px;font:600 18px system-ui;color:#294b27;background:#fffdf8;border:1px solid #a5b29d;border-radius:7px}.pickup-clock span{padding-bottom:10px;font-weight:700}#member #pickupSummary{margin:5px 0 0;text-align:center;font-size:12px;color:#294b27;font-weight:600}
