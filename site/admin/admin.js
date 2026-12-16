@@ -1,6 +1,6 @@
 import {$,el,api,time,dateInput,labels,button} from '../common.js';
 const embedded=location.origin==='https://appassets.androidplatform.net'&&location.pathname==='/kk/admin/index.html';
-if(embedded){$('nativeInfo').hidden=false;$('nativePushInfo').hidden=false;$('push').hidden=true;$('pushTest').hidden=true;$('pushOff').hidden=true;$('watchPanel').hidden=false;}
+if(embedded){$('nativeInfo').hidden=false;$('nativePushInfo').hidden=false;$('push').hidden=true;$('pushTest').hidden=true;$('pushOff').hidden=true;$('watchPanel').hidden=false;$('watchDriftHint').hidden=false;}
 let key='',locked=false,state=null,refreshing=false,pollTask=null,seenOrders=null,soundEnabled=false;
 
 // Retain only refreshable sessions on explicitly trusted private devices.
@@ -75,7 +75,7 @@ $('soundToggle').onclick=async()=>{try{if(!soundEnabled&&!embedded){audioContext
 $('browserPush').onclick=()=>{if(embedded&&window.KontorKaffeNative?.openBrowserAdmin)window.KontorKaffeNative.openBrowserAdmin();else error(Error('Opna https://kontorkaffe.github.io/admin/ i nettlesaren.'));};
 $('browserPush').hidden=!embedded;
 function watchState(){try{return JSON.parse(window.KontorKaffeNative?.baristaWatchState()||'{}');}catch{return {};}}
-function renderWatch(){if(!embedded)return;const w=watchState();if(w.running)watchMessage='';$('watchStatus').textContent=watchStarting?'Koplar til …':(w.running||w.status&&w.status!=='Av'?w.status:(watchMessage||'Av'));$('watchOn').disabled=watchStarting||!!w.running||state?.mode==='closed';$('watchTest').disabled=!w.running;$('watchOff').disabled=!w.running;}
+function renderWatch(){if(!embedded)return;const w=watchState(),running=!!w.running,closed=state?.mode==='closed';if(running)watchMessage='';const status=watchStarting?'Koplar til …':running?(w.status||'Aktiv'):closed?'Opna kaffibaren først':(w.status&&w.status!=='Av'?w.status:(watchMessage||'Av'));const node=$('watchStatus');if(node.textContent!==status)node.textContent=status;$('watchPanel').dataset.active=String(running&&w.status==='Aktiv');$('watchOn').hidden=running;$('watchOn').disabled=watchStarting||!key||!state||closed||running;$('watchTest').hidden=!running;$('watchTest').disabled=!running;$('watchOff').hidden=!running;$('watchOff').disabled=!running;}
 let watchStarting=false,watchMessage='';$('watchOn').onclick=async()=>{if(!embedded||!key||state?.mode==='closed'||watchStarting)return;watchStarting=true;watchMessage='';$('watchOn').disabled=true;$('watchStatus').textContent='Koplar til …';try{if(typeof window.KontorKaffeNative?.startBaristaWatch!=='function')throw Error('Oppdater Android-appen. Varslingsmodulen manglar.');const d=await call('admin_watch_start');if(!/^[a-f0-9]{64}$/.test(d.session))throw Error('Serveren gav ingen gyldig varslingsøkt.');window.KontorKaffeNative.startBaristaWatch(d.session);watchMessage='Vent på varslingstillating frå Android.';}catch(e){watchMessage=e.message;}finally{watchStarting=false;renderWatch();}};
 $('watchTest').onclick=()=>window.KontorKaffeNative?.testBaristaWatch();
 $('watchOff').onclick=()=>{watchMessage='';window.KontorKaffeNative?.stopBaristaWatch();renderWatch();};
